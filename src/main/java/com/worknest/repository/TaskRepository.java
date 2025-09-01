@@ -7,5 +7,6 @@ import java.util.List;
 
 public interface TaskRepository extends GenericDao<Task, Long> {
 	List<Task> findByAssignee(User assignee);
+	List<Task> findByAssigneeId(Long userId);
 }
 

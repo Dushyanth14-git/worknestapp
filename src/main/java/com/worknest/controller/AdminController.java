@@ -85,14 +85,14 @@ public class AdminController {
 	@PostMapping("/admin/task/create")
 	public String createTask(@RequestParam String title,
 	                        @RequestParam String description,
-	                        @RequestParam Long assigneeId,
+	                        @RequestParam(value = "assigneeIds", required = false) List<Long> assigneeIds,
 	                        @RequestParam(required=false) String startDate,
 	                        @RequestParam(required=false) String dueDate,
 	                        HttpSession session) {
 		if (!isAdmin(session)) return "redirect:/login";
 		LocalDate sd = (startDate == null || startDate.isEmpty()) ? null : LocalDate.parse(startDate);
 		LocalDate dd = (dueDate == null || dueDate.isEmpty()) ? null : LocalDate.parse(dueDate);
-		taskService.createTask(title, description, assigneeId, sd, dd);
+		taskService.createTask(title, description, assigneeIds, sd, dd);
 		return "redirect:/admin";
 	}
 
@@ -111,7 +111,7 @@ public class AdminController {
 	public String updateTask(@PathVariable("id") Long id,
 	                        @RequestParam String title,
 	                        @RequestParam String description,
-	                        @RequestParam(required=false) Long assigneeId,
+	                        @RequestParam(value = "assigneeIds", required = false) List<Long> assigneeIds,
 	                        @RequestParam(required=false) String startDate,
 	                        @RequestParam(required=false) String dueDate,
 	                        @RequestParam(required=false) String status,
@@ -120,7 +120,7 @@ public class AdminController {
 		LocalDate sd = (startDate == null || startDate.isEmpty()) ? null : LocalDate.parse(startDate);
 		LocalDate dd = (dueDate == null || dueDate.isEmpty()) ? null : LocalDate.parse(dueDate);
 		TaskStatus st = (status == null || status.isEmpty()) ? null : TaskStatus.valueOf(status);
-		taskService.updateTask(id, title, description, assigneeId, sd, dd, st);
+		taskService.updateTask(id, title, description, assigneeIds, sd, dd, st);
 		return "redirect:/admin/tasks/" + id;
 	}
 
@@ -136,6 +136,34 @@ public class AdminController {
 		if (!isAdmin(session)) return "redirect:/login";
 		taskService.deleteAllTasks();
 		return "redirect:/admin";
+	}
+
+	// New endpoints for managing task assignments
+	@PostMapping("/admin/tasks/{id}/assign")
+	public String addAssigneeToTask(@PathVariable("id") Long taskId,
+	                               @RequestParam Long userId,
+	                               HttpSession session) {
+		if (!isAdmin(session)) return "redirect:/login";
+		taskService.addAssigneeToTask(taskId, userId);
+		return "redirect:/admin/tasks/" + taskId;
+	}
+
+	@PostMapping("/admin/tasks/{id}/unassign")
+	public String removeAssigneeFromTask(@PathVariable("id") Long taskId,
+	                                    @RequestParam Long userId,
+	                                    HttpSession session) {
+		if (!isAdmin(session)) return "redirect:/login";
+		taskService.removeAssigneeFromTask(taskId, userId);
+		return "redirect:/admin/tasks/" + taskId;
+	}
+
+	@PostMapping("/admin/tasks/{id}/set-primary")
+	public String setPrimaryAssignee(@PathVariable("id") Long taskId,
+	                                @RequestParam Long userId,
+	                                HttpSession session) {
+		if (!isAdmin(session)) return "redirect:/login";
+		taskService.setPrimaryAssignee(taskId, userId);
+		return "redirect:/admin/tasks/" + taskId;
 	}
 }
 

@@ -23,9 +23,9 @@ public class Task {
 	@Column(nullable = false)
 	private TaskStatus status = TaskStatus.PENDING;
 
-	@ManyToOne(fetch = FetchType.LAZY)
-	@JoinColumn(name = "assignee_id")
-	private User assignee;
+	// Many-to-many relationship with users through TaskAssignment
+	@OneToMany(mappedBy = "task", cascade = CascadeType.ALL, orphanRemoval = true)
+	private Set<TaskAssignment> assignments = new HashSet<>();
 
 	@Column(nullable = false)
 	private LocalDateTime createdAt = LocalDateTime.now();
@@ -51,8 +51,28 @@ public class Task {
 	public TaskStatus getStatus() { return status; }
 	public void setStatus(TaskStatus status) { this.status = status; }
 
-	public User getAssignee() { return assignee; }
-	public void setAssignee(User assignee) { this.assignee = assignee; }
+	public Set<TaskAssignment> getAssignments() { return assignments; }
+	public void setAssignments(Set<TaskAssignment> assignments) { this.assignments = assignments; }
+
+	// Helper methods for backward compatibility and convenience
+	public User getPrimaryAssignee() {
+		return assignments.stream()
+			.filter(TaskAssignment::isPrimaryAssignee)
+			.findFirst()
+			.map(TaskAssignment::getUser)
+			.orElse(null);
+	}
+
+	public Set<User> getAllAssignees() {
+		return assignments.stream()
+			.map(TaskAssignment::getUser)
+			.collect(java.util.stream.Collectors.toSet());
+	}
+
+	public boolean isAssignedTo(Long userId) {
+		return assignments.stream()
+			.anyMatch(assignment -> assignment.getUser().getId().equals(userId));
+	}
 
 	public LocalDateTime getCreatedAt() { return createdAt; }
 	public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }

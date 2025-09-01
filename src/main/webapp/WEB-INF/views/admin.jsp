@@ -158,8 +158,8 @@
                         <input class="form-control" name="dueDate" type="date" />
                     </div>
                     <div class="col-md-2">
-                        <label class="form-label">Assignee</label>
-                        <select class="form-select" name="assigneeId">
+                        <label class="form-label">Assignees</label>
+                        <select class="form-select" name="assigneeIds" multiple size="3">
                             <% 
                             java.util.List usersForSelect = (java.util.List) request.getAttribute("users");
                             if (usersForSelect != null) {
@@ -172,6 +172,7 @@
                             }
                             %>
                         </select>
+                        <small class="form-text text-muted">Hold Ctrl/Cmd to select multiple users</small>
                     </div>
                     <div class="col-12">
                         <button class="btn btn-primary" type="submit">Create Task</button>
@@ -212,7 +213,26 @@
                                 <tr>
                                     <td><%= t.getId() %></td>
                                     <td><%= t.getTitle() %></td>
-                                    <td><%= t.getAssignee() != null ? t.getAssignee().getUsername() : "-" %></td>
+                                    <td>
+                                        <% 
+                                        java.util.Set assignees = t.getAllAssignees();
+                                        if (assignees != null && !assignees.isEmpty()) {
+                                            boolean first = true;
+                                            for (Object assigneeObj : assignees) {
+                                                com.worknest.model.User assignee = (com.worknest.model.User) assigneeObj;
+                                                if (!first) { %>, <% }
+                                                if (t.getPrimaryAssignee() != null && t.getPrimaryAssignee().getId().equals(assignee.getId())) {
+                                                    %><strong><%= assignee.getUsername() %></strong><%
+                                                } else {
+                                                    %><%= assignee.getUsername() %><%
+                                                }
+                                                first = false;
+                                            }
+                                        } else {
+                                            %><span class="text-muted">-</span><%
+                                        }
+                                        %>
+                                    </td>
                                     <td>
                                         <span class="badge bg-<%= t.isDelayed() ? "danger" : (t.getStatus().toString().equals("COMPLETED") ? "success" : t.getStatus().toString().equals("IN_PROGRESS") ? "warning" : "secondary") %>">
                                             <%= t.isDelayed() ? "DELAYED" : t.getStatus() %>

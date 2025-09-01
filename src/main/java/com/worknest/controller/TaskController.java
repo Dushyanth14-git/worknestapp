@@ -2,6 +2,7 @@ package com.worknest.controller;
 
 import com.worknest.model.Task;
 import com.worknest.model.TaskStatus;
+import com.worknest.model.User;
 import com.worknest.service.CommentService;
 import com.worknest.service.TaskService;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -35,7 +36,8 @@ public class TaskController {
 		List<Task> tasks = taskService.listTasksForAssignee(uid);
 		System.out.println("TaskController: found " + tasks.size() + " tasks for user " + uid);
 		for (Task t : tasks) {
-			System.out.println("TaskController: Task ID=" + t.getId() + ", Title=" + t.getTitle() + ", Assignee=" + (t.getAssignee() != null ? t.getAssignee().getId() : "null"));
+			User primaryAssignee = t.getPrimaryAssignee();
+			System.out.println("TaskController: Task ID=" + t.getId() + ", Title=" + t.getTitle() + ", Primary Assignee=" + (primaryAssignee != null ? primaryAssignee.getId() : "null"));
 		}
 		model.addAttribute("tasks", tasks);
 		model.addAttribute("statuses", TaskStatus.values());
@@ -61,11 +63,10 @@ public class TaskController {
 			session.setAttribute("errorMessage", "Task not found.");
 			return "redirect:/tasks";
 		}
-		Long assigneeId = task.getAssignee() != null ? task.getAssignee().getId() : null;
-		System.out.println("TaskController: task assigneeId=" + assigneeId + ", comparing with uid=" + uid);
-		if (assigneeId == null || !uid.equals(assigneeId)) {
-			System.out.println("TaskController: updateStatus rejected. uid=" + uid + ", assigneeId=" + assigneeId + ", taskId=" + id);
-			session.setAttribute("errorMessage", "You can only update your own tasks.");
+		// Check if user is assigned to this task
+		if (!task.isAssignedTo(uid)) {
+			System.out.println("TaskController: updateStatus rejected. uid=" + uid + ", taskId=" + id);
+			session.setAttribute("errorMessage", "You can only update tasks assigned to you.");
 			return "redirect:/tasks";
 		}
 		TaskStatus newStatus;
@@ -101,7 +102,7 @@ public class TaskController {
 		Long uid = currentUserId(session);
 		if (uid == null) return "redirect:/login";
 		Task task = taskService.findById(id);
-		if (task == null || task.getAssignee() == null || !uid.equals(task.getAssignee().getId())) {
+		if (task == null || !task.isAssignedTo(uid)) {
 			return "redirect:/tasks";
 		}
 		commentService.addComment(id, uid, text);

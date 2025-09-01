@@ -12,8 +12,20 @@ import java.util.List;
 public class TaskRepositoryImpl extends GenericDaoHibernate<Task, Long> implements TaskRepository {
 	@Override
 	public List<Task> findByAssignee(User assignee) {
-		Query<Task> q = currentSession().createQuery("from Task t where t.assignee = :assignee order by t.createdAt desc", Task.class);
+		// This method is kept for backward compatibility but should be updated to use new relationship
+		Query<Task> q = currentSession().createQuery(
+			"select distinct t from Task t join t.assignments ta where ta.user = :assignee order by t.createdAt desc", 
+			Task.class);
 		q.setParameter("assignee", assignee);
+		return q.list();
+	}
+
+	@Override
+	public List<Task> findByAssigneeId(Long userId) {
+		Query<Task> q = currentSession().createQuery(
+			"select distinct t from Task t join t.assignments ta where ta.user.id = :userId order by t.createdAt desc", 
+			Task.class);
+		q.setParameter("userId", userId);
 		return q.list();
 	}
 }

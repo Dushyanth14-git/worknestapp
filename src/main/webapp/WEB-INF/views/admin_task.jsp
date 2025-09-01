@@ -21,7 +21,25 @@
             <div class="card-body">
                 <% com.worknest.model.Task task = (com.worknest.model.Task)request.getAttribute("task"); %>
                 <p class="text-muted mb-2">
-                    Assigned to: <strong><%= task.getAssignee() != null ? task.getAssignee().getUsername() : "Unassigned" %></strong>
+                    Assigned to: 
+                    <% 
+                    java.util.Set assignees = task.getAllAssignees();
+                    if (assignees != null && !assignees.isEmpty()) {
+                        boolean first = true;
+                        for (Object assigneeObj : assignees) {
+                            com.worknest.model.User assignee = (com.worknest.model.User) assigneeObj;
+                            if (!first) { %>, <% }
+                            if (task.getPrimaryAssignee() != null && task.getPrimaryAssignee().getId().equals(assignee.getId())) {
+                                %><strong><%= assignee.getUsername() %> (Primary)</strong><%
+                            } else {
+                                %><%= assignee.getUsername() %><%
+                            }
+                            first = false;
+                        }
+                    } else {
+                        %><span class="text-muted">Unassigned</span><%
+                    }
+                    %>
                 </p>
                 <p class="mb-3"><%= task.getDescription() %></p>
                 <div class="d-flex gap-3 text-muted small mb-2">
@@ -69,27 +87,132 @@
                         <input type="date" name="dueDate" class="form-control" value="<%= task.getDueDate() %>" />
                     </div>
                     <div class="col-md-4">
-                        <label class="form-label">Assignee</label>
-                        <select name="assigneeId" class="form-select">
+                        <label class="form-label">Assignees</label>
+                        <select name="assigneeIds" class="form-select" multiple size="3">
                             <% 
                             java.util.List users = (java.util.List) request.getAttribute("users");
-                            com.worknest.model.User current = task.getAssignee();
+                            java.util.Set currentAssignees = task.getAllAssignees();
                             if (users != null) {
                                 for (Object uo : users) {
                                     com.worknest.model.User u = (com.worknest.model.User) uo; 
+                                    boolean isAssigned = false;
+                                    if (currentAssignees != null) {
+                                        for (Object assigneeObj : currentAssignees) {
+                                            com.worknest.model.User assignee = (com.worknest.model.User) assigneeObj;
+                                            if (assignee.getId().equals(u.getId())) {
+                                                isAssigned = true;
+                                                break;
+                                            }
+                                        }
+                                    }
                             %>
-                                    <option value="<%= u.getId() %>" <%= (current != null && current.getId().equals(u.getId())) ? "selected" : "" %>>
+                                    <option value="<%= u.getId() %>" <%= isAssigned ? "selected" : "" %>>
                                         <%= u.getUsername() %>
                                     </option>
                             <%  }
                             } %>
                         </select>
+                        <small class="form-text text-muted">Hold Ctrl/Cmd to select multiple users</small>
                     </div>
                     <div class="col-12">
                         <button type="submit" class="btn btn-primary">Save Changes</button>
                         <a href="<%= request.getContextPath() %>/admin" class="btn btn-outline-secondary">Cancel</a>
                     </div>
                 </form>
+            </div>
+        </div>
+
+        <!-- Manage Assignments -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="mb-0">Manage Assignments</h5>
+            </div>
+            <div class="card-body">
+                <div class="row g-3">
+                    <!-- Add Assignee -->
+                    <div class="col-md-6">
+                        <h6>Add Assignee</h6>
+                        <form method="post" action="<%= request.getContextPath() %>/admin/tasks/<%= task.getId() %>/assign" class="row g-2">
+                            <div class="col-8">
+                                <select name="userId" class="form-select" required>
+                                    <option value="">Select User</option>
+                                    <% 
+                                    if (users != null) {
+                                        for (Object uo : users) {
+                                            com.worknest.model.User u = (com.worknest.model.User) uo; 
+                                            boolean isAssigned = false;
+                                            if (currentAssignees != null) {
+                                                for (Object assigneeObj : currentAssignees) {
+                                                    com.worknest.model.User assignee = (com.worknest.model.User) assigneeObj;
+                                                    if (assignee.getId().equals(u.getId())) {
+                                                        isAssigned = true;
+                                                        break;
+                                                    }
+                                                }
+                                            }
+                                            if (!isAssigned) {
+                                    %>
+                                        <option value="<%= u.getId() %>"><%= u.getUsername() %></option>
+                                    <%      }
+                                        }
+                                    } %>
+                                </select>
+                            </div>
+                            <div class="col-4">
+                                <button type="submit" class="btn btn-success w-100">Add</button>
+                            </div>
+                        </form>
+                    </div>
+                    
+                    <!-- Remove Assignee -->
+                    <div class="col-md-6">
+                        <h6>Remove Assignee</h6>
+                        <form method="post" action="<%= request.getContextPath() %>/admin/tasks/<%= task.getId() %>/unassign" class="row g-2">
+                            <div class="col-8">
+                                <select name="userId" class="form-select" required>
+                                    <option value="">Select User</option>
+                                    <% 
+                                    if (currentAssignees != null) {
+                                        for (Object assigneeObj : currentAssignees) {
+                                            com.worknest.model.User assignee = (com.worknest.model.User) assigneeObj;
+                                    %>
+                                        <option value="<%= assignee.getId() %>"><%= assignee.getUsername() %></option>
+                                    <%      }
+                                    } %>
+                                </select>
+                            </div>
+                            <div class="col-4">
+                                <button type="submit" class="btn btn-warning w-100">Remove</button>
+                            </div>
+                        </form>
+                    </div>
+                    
+                    <!-- Set Primary Assignee -->
+                    <div class="col-md-6">
+                        <h6>Set Primary Assignee</h6>
+                        <form method="post" action="<%= request.getContextPath() %>/admin/tasks/<%= task.getId() %>/set-primary" class="row g-2">
+                            <div class="col-8">
+                                <select name="userId" class="form-select" required>
+                                    <option value="">Select User</option>
+                                    <% 
+                                    if (currentAssignees != null) {
+                                        for (Object assigneeObj : currentAssignees) {
+                                            com.worknest.model.User assignee = (com.worknest.model.User) assigneeObj;
+                                            boolean isPrimary = task.getPrimaryAssignee() != null && task.getPrimaryAssignee().getId().equals(assignee.getId());
+                                    %>
+                                        <option value="<%= assignee.getId() %>" <%= isPrimary ? "selected" : "" %>>
+                                            <%= assignee.getUsername() %><%= isPrimary ? " (Current Primary)" : "" %>
+                                        </option>
+                                    <%      }
+                                    } %>
+                                </select>
+                            </div>
+                            <div class="col-4">
+                                <button type="submit" class="btn btn-info w-100">Set Primary</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
             </div>
         </div>
 
