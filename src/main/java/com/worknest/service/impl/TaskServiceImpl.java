@@ -15,7 +15,9 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 import java.util.Set;
 import java.util.HashSet;
+import java.util.ArrayList;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 @Service
 @Transactional
@@ -193,7 +195,112 @@ public class TaskServiceImpl implements TaskService {
 		if (task != null) {
 			return task.getAllAssignees().stream().collect(java.util.stream.Collectors.toList());
 		}
-		return new java.util.ArrayList<>();
+		return new ArrayList<>();
+	}
+	
+	@Override
+	@Transactional
+	public boolean reassignTask(Long taskId, Long fromUserId, Long toUserId) {
+		Task task = taskRepository.findById(taskId);
+		User fromUser = userRepository.findById(fromUserId);
+		User toUser = userRepository.findById(toUserId);
+		
+		if (task == null || fromUser == null || toUser == null) {
+			return false;
+		}
+		
+		// Check if the fromUser is assigned to the task
+		boolean isFromUserAssigned = task.isAssignedTo(fromUserId);
+		if (!isFromUserAssigned) {
+			return false;
+		}
+		
+		// Check if the toUser is already assigned to the task
+		boolean isToUserAssigned = task.isAssignedTo(toUserId);
+		if (isToUserAssigned) {
+			// If toUser is already assigned, we just need to potentially update primary assignee status
+			boolean wasFromUserPrimary = false;
+			
+			// Find the fromUser's assignment
+			TaskAssignment fromAssignment = task.getAssignments().stream()
+				.filter(a -> a.getUser().getId().equals(fromUserId))
+				.findFirst()
+				.orElse(null);
+			
+			if (fromAssignment != null) {
+				wasFromUserPrimary = fromAssignment.isPrimaryAssignee();
+				// Remove the fromUser's assignment
+				taskAssignmentRepository.delete(fromAssignment);
+				task.getAssignments().remove(fromAssignment);
+			}
+			
+			// If fromUser was primary, make toUser primary
+			if (wasFromUserPrimary) {
+				setPrimaryAssignee(taskId, toUserId);
+			}
+			
+			return true;
+		} else {
+			// If toUser is not assigned, we need to create a new assignment
+			boolean wasFromUserPrimary = false;
+			
+			// Find the fromUser's assignment
+			TaskAssignment fromAssignment = task.getAssignments().stream()
+				.filter(a -> a.getUser().getId().equals(fromUserId))
+				.findFirst()
+				.orElse(null);
+			
+			if (fromAssignment != null) {
+				wasFromUserPrimary = fromAssignment.isPrimaryAssignee();
+				// Remove the fromUser's assignment
+				taskAssignmentRepository.delete(fromAssignment);
+				task.getAssignments().remove(fromAssignment);
+			}
+			
+			// Create a new assignment for toUser
+			TaskAssignment newAssignment = new TaskAssignment(task, toUser, wasFromUserPrimary);
+			taskAssignmentRepository.save(newAssignment);
+			task.getAssignments().add(newAssignment);
+			
+			return true;
+		}
+	}
+	
+	@Override
+	@Transactional
+	public boolean reassignTaskToTeam(Long taskId, List<Long> teamMemberIds) {
+		if (teamMemberIds == null || teamMemberIds.isEmpty()) {
+			return false;
+		}
+		
+		Task task = taskRepository.findById(taskId);
+		if (task == null) {
+			return false;
+		}
+		
+		// Remove all existing assignments
+		taskAssignmentRepository.deleteByTaskId(taskId);
+		task.getAssignments().clear();
+		
+		// Create new assignments for all team members
+		Set<TaskAssignment> newAssignments = new HashSet<>();
+		for (int i = 0; i < teamMemberIds.size(); i++) {
+			Long userId = teamMemberIds.get(i);
+			User user = userRepository.findById(userId);
+			if (user != null) {
+				// First user in the list becomes the primary assignee
+				boolean isPrimary = (i == 0);
+				TaskAssignment assignment = new TaskAssignment(task, user, isPrimary);
+				assignment.setAssignedAt(LocalDateTime.now());
+				taskAssignmentRepository.save(assignment);
+				newAssignments.add(assignment);
+			}
+		}
+		
+		task.setAssignments(newAssignments);
+		taskRepository.update(task);
+		
+		return true;
 	}
 }
 

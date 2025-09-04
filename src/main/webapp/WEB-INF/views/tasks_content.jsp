@@ -79,6 +79,11 @@
                         <button type="submit" class="btn btn-primary btn-sm">Update</button>
                     </form>
                     
+                    <!-- Task Actions -->
+                    <div class="d-flex gap-2 mb-3">
+                        <a href="<%= request.getContextPath() %>/tasks/<%= t.getId() %>/reassign-form" class="btn btn-outline-primary btn-sm">Reassign Task</a>
+                    </div>
+                    
                     <!-- Add Comment -->
                     <form method="post" action="<%= request.getContextPath() %>/tasks/<%= t.getId() %>/comments" class="d-flex gap-2 mb-3">
                         <input name="text" placeholder="Add a comment..." class="form-control form-control-sm" required />

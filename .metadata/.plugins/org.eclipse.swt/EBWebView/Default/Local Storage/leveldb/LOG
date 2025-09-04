@@ -1,3 +1,2 @@
-2025/09/01-11:50:54.569 34d0 Reusing MANIFEST C:\Users\Ms.Revathi\Desktop\worknest\worknest-app\.metadata\.plugins\org.eclipse.swt\EBWebView\Default\Local Storage\leveldb/MANIFEST-000001
-2025/09/01-11:50:54.621 34d0 Recovering log #3
-2025/09/01-11:50:54.628 34d0 Reusing old log C:\Users\Ms.Revathi\Desktop\worknest\worknest-app\.metadata\.plugins\org.eclipse.swt\EBWebView\Default\Local Storage\leveldb/000003.log 
+2025/09/04-11:37:49.368 58c0 Creating DB C:\Users\Ms.Revathi\Desktop\new worknest\worknestapp\.metadata\.plugins\org.eclipse.swt\EBWebView\Default\Local Storage\leveldb since it was missing.
+2025/09/04-11:37:49.409 58c0 Reusing MANIFEST C:\Users\Ms.Revathi\Desktop\new worknest\worknestapp\.metadata\.plugins\org.eclipse.swt\EBWebView\Default\Local Storage\leveldb/MANIFEST-000001

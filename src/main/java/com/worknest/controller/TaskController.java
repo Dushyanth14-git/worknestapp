@@ -5,7 +5,9 @@ import com.worknest.model.TaskStatus;
 import com.worknest.model.User;
 import com.worknest.service.CommentService;
 import com.worknest.service.TaskService;
+import com.worknest.service.UserService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
@@ -13,6 +15,8 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import javax.servlet.http.HttpSession;
 import java.util.List;
+import java.util.Map;
+import java.util.HashMap;
 
 @Controller
 public class TaskController {
@@ -22,6 +26,9 @@ public class TaskController {
 
 	@Autowired
 	private CommentService commentService;
+	
+	@Autowired
+	private UserService userService;
 
 	private Long currentUserId(HttpSession session) {
 		Object uid = session.getAttribute("userId");
@@ -95,6 +102,82 @@ public class TaskController {
 		return "redirect:/tasks";
 	}
 
+	@PostMapping("/tasks/{id}/reassign")
+	public String reassignTask(@PathVariable("id") Long id,
+	                          @RequestParam("fromUserId") Long fromUserId,
+	                          @RequestParam("toUserId") Long toUserId,
+	                          HttpSession session,
+	                          RedirectAttributes redirectAttributes) {
+		Long uid = currentUserId(session);
+		if (uid == null) {
+			redirectAttributes.addFlashAttribute("errorMessage", "You must be logged in to reassign tasks.");
+			return "redirect:/login";
+		}
+		
+		Task task = taskService.findById(id);
+		if (task == null) {
+			redirectAttributes.addFlashAttribute("errorMessage", "Task not found.");
+			return "redirect:/tasks";
+		}
+		
+		boolean success = taskService.reassignTask(id, fromUserId, toUserId);
+		if (success) {
+			redirectAttributes.addFlashAttribute("successMessage", "Task reassigned successfully!");
+		} else {
+			redirectAttributes.addFlashAttribute("errorMessage", "Failed to reassign task.");
+		}
+		
+		return "redirect:/tasks";
+	}
+	
+	@PostMapping("/tasks/{id}/reassign-team")
+	public String reassignTaskToTeam(@PathVariable("id") Long id,
+	                               @RequestParam("teamMemberIds") List<Long> teamMemberIds,
+	                               HttpSession session,
+	                               RedirectAttributes redirectAttributes) {
+		Long uid = currentUserId(session);
+		if (uid == null) {
+			redirectAttributes.addFlashAttribute("errorMessage", "You must be logged in to reassign tasks.");
+			return "redirect:/login";
+		}
+		
+		Task task = taskService.findById(id);
+		if (task == null) {
+			redirectAttributes.addFlashAttribute("errorMessage", "Task not found.");
+			return "redirect:/tasks";
+		}
+		
+		boolean success = taskService.reassignTaskToTeam(id, teamMemberIds);
+		if (success) {
+			redirectAttributes.addFlashAttribute("successMessage", "Task reassigned to team successfully!");
+		} else {
+			redirectAttributes.addFlashAttribute("errorMessage", "Failed to reassign task to team.");
+		}
+		
+		return "redirect:/tasks";
+	}
+	
+	@GetMapping("/tasks/{id}/reassign-form")
+	public String showReassignForm(@PathVariable("id") Long id, Model model, HttpSession session) {
+		Long uid = currentUserId(session);
+		if (uid == null) return "redirect:/login";
+		
+		Task task = taskService.findById(id);
+		if (task == null) {
+			model.addAttribute("errorMessage", "Task not found.");
+			return "redirect:/tasks";
+		}
+		
+		List<User> currentAssignees = taskService.getTaskAssignees(id);
+		List<User> allUsers = userService.findAll();
+		
+		model.addAttribute("task", task);
+		model.addAttribute("currentAssignees", currentAssignees);
+		model.addAttribute("allUsers", allUsers);
+		
+		return "task_reassign";
+	}
+	
 	@PostMapping("/tasks/{id}/comments")
 	public String addComment(@PathVariable("id") Long id,
 	                        @RequestParam("text") String text,

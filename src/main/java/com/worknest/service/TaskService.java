@@ -17,10 +17,14 @@ public interface TaskService {
 	void deleteTask(Long taskId);
 	void deleteAllTasks();
 	
-	// New methods for managing assignments
+	// Methods for managing assignments
 	void addAssigneeToTask(Long taskId, Long userId);
 	void removeAssigneeFromTask(Long taskId, Long userId);
 	void setPrimaryAssignee(Long taskId, Long userId);
 	List<User> getTaskAssignees(Long taskId);
+	
+	// Task reassignment methods
+	boolean reassignTask(Long taskId, Long fromUserId, Long toUserId);
+	boolean reassignTaskToTeam(Long taskId, List<Long> teamMemberIds);
 }
 

@@ -1,0 +1,3 @@
+@echo off
+echo Starting WorkNest Spring Boot Application...
+mvn spring-boot:run
